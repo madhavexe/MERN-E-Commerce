@@ -4,8 +4,8 @@ const userModel = require('../models/user.schema')
 const sendEmail = require('../utils/sendEmail')
 
 //generate token
-const generateToken = async (id) => {
-    return jwt.sign(id, process.env.JWT_SECRET, { expiresIn: '30d' })
+const generateToken = (id) => {
+    return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' })
 }
 
 //register user 
@@ -74,7 +74,7 @@ const loginUserController = async (req, res) => {
                 token: generateToken(user._id)
             })
         } else {
-            res.status(400).json({ message: 'Invali email or password' })
+            res.status(400).json({ message: 'Invalid email or password' })
         }
     } catch (err) {
         console.log(err)
@@ -82,7 +82,8 @@ const loginUserController = async (req, res) => {
     }
 }
 
-const getUsersController = async () => {
+// get all users
+const getUsersController = async (req, res) => {
     try {
         const users = await userModel.find({}).select('-password')
         res.json({ users })

@@ -10,9 +10,14 @@ app.use(cors())
 
 //requiring routes
 const authRoute = require('./routes/auth.route')
+const productRoute = require('./routes/product.route')
 
 //using routes
 app.use('/api/auth', authRoute)
+app.use('/api/products', productRoute)
+
+
+
 
 module.exports = app
 

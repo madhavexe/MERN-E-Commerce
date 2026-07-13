@@ -5,8 +5,9 @@ const { admin } = require('../middlewares/adminMiddleware')
 
 const authRouter = express.Router()
 
-router.post('/register', authController.registerUserController)
-router.post('/login', authController.loginUserController)
-router.get('/users',protect, admin, authController.getUsersController)
+
+authRouter.post('/register', authController.registerUserController)
+authRouter.post('/login', authController.loginUserController)
+authRouter.get('/users',protect, admin, authController.getUsersController)
 
 module.exports = authRouter
