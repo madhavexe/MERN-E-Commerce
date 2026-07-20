@@ -33,4 +33,3 @@ app.use('/api/payment', paymentRoute);
 
 
 module.exports = app
-

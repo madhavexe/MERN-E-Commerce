@@ -35,87 +35,180 @@ const Checkout = () => {
           }),
         }
       );
+      // const orderData = await orderRes.json();
+
+      // if (!orderRes.ok) {
+      //   // Razorpay unconfigured exception handler
+      //   const fallback = window.confirm("Razorpay keys unconfigured on backend. Use Student Bypass Mode to place test order?");
+      //   if (fallback) {
+      //     return bypassPayment();
+      //   } else {
+      //     return alert("Payment failed to initialize");
+      //   }
+      // }
+
       const orderData = await orderRes.json();
 
       if (!orderRes.ok) {
-        // Razorpay unconfigured exception handler
-        const fallback = window.confirm("Razorpay keys unconfigured on backend. Use Student Bypass Mode to place test order?");
-        if (fallback) {
-          return bypassPayment();
-        } else {
-          return alert("Payment failed to initialize");
-        }
+        alert(orderData.message || "Payment initialization failed");
+        return;
       }
 
-      const options = {
-        key: 'rzp_test_dummykey123', // Student dummy fallback
-        amount: orderData.amount,
-        currency: orderData.currency,
-        name: 'ShopNest',
-        description: 'Test Transaction',
-        order_id: orderData.id,
-        handler: async function (response) {
-          const verifyRes = await fetch('/api/payment/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(response)
-          });
-          if (verifyRes.ok) {
-            const saveOrderRes = await fetch('/api/orders', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${user.token}`
-              },
-              body: JSON.stringify({
-                items: cartItems,
-                totalAmount: totalPrice,
-                address,
-                paymentId: response.razorpay_payment_id
-              })
-            });
+      console.log(orderData);
 
-            if (saveOrderRes.ok) {
-              dispatch(clearCart());
-              navigate('/ordersuccess');
+      // const options = {
+      //   key: 'rzp_test_dummykey123', // Student dummy fallback
+      //   amount: orderData.amount,
+      //   currency: orderData.currency,
+      //   name: 'ShopNest',
+      //   description: 'Test Transaction',
+      //   order_id: orderData.id,
+      //   handler: async function (response) {
+      //     const verifyRes = await fetch('/api/payment/verify', {
+      //       method: 'POST',
+      //       headers: { 'Content-Type': 'application/json' },
+      //       body: JSON.stringify(response)
+      //     });
+      //     if (verifyRes.ok) {
+      //       const saveOrderRes = await fetch('/api/orders', {
+      //         method: 'POST',
+      //         headers: {
+      //           'Content-Type': 'application/json',
+      //           Authorization: `Bearer ${user.token}`
+      //         },
+      //         body: JSON.stringify({
+      //           items: cartItems,
+      //           totalAmount: totalPrice,
+      //           address,
+      //           paymentId: response.razorpay_payment_id
+      //         })
+      //       });
+
+      //       if (saveOrderRes.ok) {
+      //         dispatch(clearCart());
+      //         navigate('/ordersuccess');
+      //       } else {
+      //         alert('Order saving failed');
+      //       }
+      //     } else {
+      //       alert('Payment verification failed');
+      //     }
+      //   },
+      //   prefill: {
+      //     name: address.fullName,
+      //     email: user?.email,
+      //     contact: '9999999999'
+      //   },
+      //   theme: {
+      //     color: '#f97316'
+      //   }
+      // };
+
+      const options = {
+        key: orderData.key,
+        amount: orderData.order.amount,
+        currency: orderData.order.currency,
+        name: "ShopNest",
+        description: "Order Payment",
+        order_id: orderData.order.id,
+
+        handler: async function (response) {
+          try {
+            const verifyRes = await fetch(
+              "http://localhost:5000/api/payment/verify",
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify(response),
+              }
+            );
+
+            const verifyData = await verifyRes.json();
+
+            if (verifyRes.ok) {
+              const saveOrderRes = await fetch(
+                "http://localhost:5000/api/orders",
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${user.token}`,
+                  },
+                  body: JSON.stringify({
+                    items: cartItems,
+                    totalAmount: totalPrice,
+                    address,
+                    paymentId: response.razorpay_payment_id,
+                  }),
+                }
+              );
+
+              if (saveOrderRes.ok) {
+                dispatch(clearCart());
+                navigate("/ordersuccess");
+              } else {
+                alert("Order saving failed");
+              }
             } else {
-              alert('Order saving failed');
+              alert(verifyData.message);
             }
-          } else {
-            alert('Payment verification failed');
+          } catch (err) {
+            console.error(err);
+            alert("Payment verification failed");
           }
         },
+
         prefill: {
           name: address.fullName,
           email: user?.email,
-          contact: '9999999999'
+          contact: "9999999999",
         },
+
         theme: {
-          color: '#f97316'
-        }
+          color: "#f97316",
+        },
       };
 
-      const rzp1 = new window.Razorpay(options);
-      rzp1.open();
+      const rzp = new window.Razorpay(options);
+      rzp.open();
+
     } catch (error) {
       console.error(error);
     }
   };
 
   const bypassPayment = async () => {
-    const saveOrderRes = await fetch('/api/orders', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${user.token}`
-      },
-      body: JSON.stringify({
-        items: cartItems,
-        totalAmount: totalPrice,
-        address,
-        paymentId: 'bypass_txn_' + Date.now()
-      })
-    });
+    // const saveOrderRes = await fetch('/api/orders', {
+    //   method: 'POST',
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     Authorization: `Bearer ${user.token}`
+    //   },
+    //   body: JSON.stringify({
+    //     items: cartItems,
+    //     totalAmount: totalPrice,
+    //     address,
+    //     paymentId: 'bypass_txn_' + Date.now()
+    //   })
+    // });
+    const saveOrderRes = await fetch(
+      "http://localhost:5000/api/orders",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${user.token}`,
+        },
+        body: JSON.stringify({
+          items: cartItems,
+          totalAmount: totalPrice,
+          address,
+          paymentId: "bypass_txn_" + Date.now(),
+        }),
+      }
+    );
     if (saveOrderRes.ok) {
       dispatch(clearCart());
       navigate('/ordersuccess');
